@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>牧場DX レポート集</title>
+    <style>
+        :root { color-scheme: light dark; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 48px 24px;
+            line-height: 1.7;
+            color: #1f2937;
+            background: #f8fafc;
+        }
+        h1 {
+            font-size: 1.75rem;
+            margin: 0 0 8px;
+        }
+        .sub {
+            color: #64748b;
+            margin: 0 0 32px;
+            font-size: 0.95rem;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+        @media (min-width: 640px) {
+            .grid { grid-template-columns: 1fr 1fr; }
+        }
+        a.card {
+            display: block;
+            padding: 18px 20px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+        a.card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+            border-color: #94a3b8;
+        }
+        .card .title {
+            font-weight: 600;
+            font-size: 1.05rem;
+            margin-bottom: 4px;
+        }
+        .card .desc {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+        footer {
+            margin-top: 40px;
+            color: #94a3b8;
+            font-size: 0.8rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>牧場DX レポート集</h1>
+    <p class="sub">牧場DXプロジェクトの調査・分析資料をまとめています。</p>
+    <div class="grid">
+        <a class="card" href="dashboard/">
+            <div class="title">統合ダッシュボード（デモ）</div>
+            <div class="desc">複数アプリのデータを統合表示するデモ画面</div>
+        </a>
+        <a class="card" href="report/">
+            <div class="title">総合レポート</div>
+            <div class="desc">プロジェクト全体のまとめ</div>
+        </a>
+        <a class="card" href="research/">
+            <div class="title">調査レポート</div>
+            <div class="desc">各アプリのAPI/CSV対応状況の調査結果</div>
+        </a>
+        <a class="card" href="analysis/">
+            <div class="title">連携分析レポート</div>
+            <div class="desc">アプリ間連携の分析・提案資料</div>
+        </a>
+    </div>
+    <footer>
+        関係者限定の参照資料 / 検索エンジン非公開設定
+    </footer>
+</body>
+</html>

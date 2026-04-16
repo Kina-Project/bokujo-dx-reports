@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>牧場DX 統合ダッシュボード（デモ）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, 'Hiragino Sans', 'Meiryo', sans-serif; background: #f0f2f5; color: #333; }
+
+  /* Header */
+  .header { background: linear-gradient(135deg, #1a5632, #2d8a56); color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+  .header h1 { font-size: 20px; }
+  .header .date { font-size: 13px; opacity: 0.8; }
+  .demo-badge { background: #FF9800; color: #fff; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: bold; margin-left: 12px; }
+
+  /* Source badges */
+  .src { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; margin-left: 6px; vertical-align: middle; }
+  .src-fn { background: #E8F5E9; color: #2E7D32; }
+  .src-cs { background: #F3E5F5; color: #7B1FA2; }
+  .src-cc { background: #E3F2FD; color: #1565C0; }
+  .src-both { background: #FFF3E0; color: #E65100; }
+
+  /* Layout */
+  .container { max-width: 1200px; margin: 0 auto; padding: 16px; }
+
+  /* Cow selector */
+  .cow-selector { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .cow-selector h3 { font-size: 14px; color: #666; margin-bottom: 12px; }
+  .cow-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cow-tab { padding: 8px 16px; border-radius: 8px; border: 2px solid #e0e0e0; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+  .cow-tab:hover { border-color: #2d8a56; }
+  .cow-tab.active { background: #2d8a56; color: #fff; border-color: #2d8a56; }
+  .cow-tab .temp { font-size: 11px; opacity: 0.7; }
+  .cow-tab.alert { border-color: #e74c3c; }
+  .cow-tab.alert.active { background: #e74c3c; border-color: #e74c3c; }
+  .cow-tab.warn { border-color: #f39c12; }
+
+  /* Dashboard grid */
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-full { margin-bottom: 16px; }
+
+  /* Cards */
+  .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .card h4 { font-size: 13px; color: #888; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .card .value { font-size: 32px; font-weight: bold; color: #333; }
+  .card .value.alert { color: #e74c3c; }
+  .card .value.ok { color: #2d8a56; }
+  .card .value.warn { color: #f39c12; }
+  .card .sub { font-size: 12px; color: #999; margin-top: 4px; }
+
+  /* Status indicator */
+  .status-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .status-ok { background: #4CAF50; }
+  .status-warn { background: #FF9800; }
+  .status-alert { background: #F44336; }
+
+  /* Individual info table */
+  .info-table { width: 100%; font-size: 14px; }
+  .info-table td { padding: 8px 12px; border-bottom: 1px solid #f0f0f0; }
+  .info-table td:first-child { color: #888; width: 140px; }
+  .info-table td:last-child { font-weight: 500; }
+
+  /* Temperature chart (SVG) */
+  .chart-container { margin-top: 12px; }
+
+  /* Timeline */
+  .timeline { margin-top: 8px; }
+  .timeline-item { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
+  .timeline-date { color: #888; min-width: 80px; }
+  .timeline-event { flex: 1; }
+  .timeline-tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 11px; margin-right: 4px; }
+  .tag-heat { background: #FFEBEE; color: #C62828; }
+  .tag-breed { background: #E8F5E9; color: #2E7D32; }
+  .tag-health { background: #E3F2FD; color: #1565C0; }
+  .tag-alert { background: #FFF3E0; color: #E65100; }
+
+  /* Alert banner */
+  .alert-banner { background: linear-gradient(135deg, #FFF3E0, #FFE0B2); border-left: 4px solid #FF9800; border-radius: 0 12px 12px 0; padding: 16px 20px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
+  .alert-banner.critical { background: linear-gradient(135deg, #FFEBEE, #FFCDD2); border-left-color: #F44336; }
+  .alert-banner .icon { font-size: 24px; }
+  .alert-banner .text { flex: 1; }
+  .alert-banner .title { font-weight: bold; font-size: 14px; }
+  .alert-banner .desc { font-size: 12px; color: #666; margin-top: 2px; }
+
+  /* Legend */
+  .legend { display: flex; gap: 16px; justify-content: center; padding: 12px; background: #fff; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .legend-color { width: 24px; height: 14px; border-radius: 3px; }
+
+  /* All cows table */
+  .all-cows-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .all-cows-table th { background: #2d8a56; color: #fff; padding: 10px 12px; text-align: left; font-size: 12px; }
+  .all-cows-table td { padding: 10px 12px; border-bottom: 1px solid #eee; }
+  .all-cows-table tr:hover { background: #f9faf9; }
+  .all-cows-table tr:nth-child(even) { background: #fafbfa; }
+
+  /* Summary cards */
+  .summary-cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .summary-card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-top: 4px solid #ccc; text-align: center; }
+  .summary-card.fn { border-top-color: #4CAF50; }
+  .summary-card.cs { border-top-color: #9C27B0; }
+  .summary-card.cc { border-top-color: #1565C0; }
+  .summary-card .sc-title { font-size: 13px; color: #888; margin-bottom: 8px; }
+  .summary-card .sc-value { font-size: 28px; font-weight: bold; }
+  .summary-card.fn .sc-value { color: #2E7D32; }
+  .summary-card.cs .sc-value { color: #7B1FA2; }
+  .summary-card.cc .sc-value { color: #1565C0; }
+  .summary-card .sc-sub { font-size: 12px; color: #999; margin-top: 4px; }
+
+  /* Feed warning */
+  .feed-warn { background: #FFF8E1; color: #F57F17; font-weight: bold; }
+
+  @media (max-width: 768px) {
+    .grid { grid-template-columns: 1fr; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .summary-cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>牧場DX 統合ダッシュボード <span class="demo-badge">DEMO</span></h1>
+  </div>
+  <div class="date">最終更新: 2026-04-01 23:41 | 小野繁殖牛舎 + 岩岡繁殖牛舎 + 平野子牛哺乳</div>
+</div>
+
+<div class="container">
+
+<!-- データソース凡例 -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-color" style="background:#4CAF50;"></div> Farmnoteのデータ</div>
+  <div class="legend-item"><div class="legend-color" style="background:#9C27B0;"></div> カプセルセンスのデータ</div>
+  <div class="legend-item"><div class="legend-color" style="background:#1565C0;"></div> CalfCloudのデータ</div>
+  <div class="legend-item"><div class="legend-color" style="background:#FF9800;"></div> 掛け合わせで判明</div>
+</div>
+
+<!-- アラート -->
+<div class="alert-banner critical">
+  <div class="icon">🌡️</div>
+  <div class="text">
+    <div class="title">ひとみいけ — 体温 40.3°C（平熱+1.4°C）<span class="src src-cs">カプセルセンス</span></div>
+    <div class="desc">種付済（分娩予定 2027-01-03）のため分娩兆候ではない → <strong>発熱の可能性。獣医への相談を推奨</strong><span class="src src-both">掛け合わせ判断</span></div>
+  </div>
+</div>
+
+<div class="alert-banner">
+  <div class="icon">🐄</div>
+  <div class="text">
+    <div class="title">まつふくみ — 分娩予定日まであと13日（4/15）<span class="src src-fn">Farmnote</span></div>
+    <div class="desc">体温 39.7°C（やや高め）。カプセルセンスの分娩検知（24時間前通知）に注目<span class="src src-both">掛け合わせ判断</span></div>
+  </div>
+</div>
+
+<div class="alert-banner">
+  <div class="icon">🐄</div>
+  <div class="text">
+    <div class="title">ぼたん — 分娩予定日まであと16日（4/18）<span class="src src-fn">Farmnote</span></div>
+    <div class="desc">体温未取得（センサー受信率低下中）。センサー確認が必要<span class="src src-cs">カプセルセンス</span></div>
+  </div>
+</div>
+
+<!-- 3アプリ統合サマリー -->
+<div class="summary-cards">
+  <div class="summary-card fn">
+    <div class="sc-title">Farmnote <span class="src src-fn">CSV取得済み</span></div>
+    <div class="sc-value">全595頭</div>
+    <div class="sc-sub">繁殖牛・育成牛・子牛を一元管理</div>
+  </div>
+  <div class="summary-card cs">
+    <div class="sc-title">カプセルセンス <span class="src src-cs">体温センサー</span></div>
+    <div class="sc-value">10頭</div>
+    <div class="sc-sub">10頭突合済み（Farmnoteと照合完了）</div>
+  </div>
+  <div class="summary-card cc">
+    <div class="sc-title">CalfCloud <span class="src src-cc">哺乳管理</span></div>
+    <div class="sc-value">39頭</div>
+    <div class="sc-sub">14頭突合済み（Farmnoteと照合完了）</div>
+  </div>
+</div>
+
+<!-- 全10頭一覧 -->
+<div class="card grid-full">
+  <h4>センサー装着牛 一覧（10頭）<span class="src src-both">Farmnote + カプセルセンス統合</span></h4>
+  <table class="all-cows-table">
+    <tr>
+      <th>状態</th>
+      <th>牛名 <span class="src src-cs">CS</span></th>
+      <th>耳標 <span class="src src-fn">FN</span></th>
+      <th>体温 <span class="src src-cs">CS</span></th>
+      <th>牛舎 <span class="src src-fn">FN</span></th>
+      <th>月齢 <span class="src src-fn">FN</span></th>
+      <th>産次 <span class="src src-fn">FN</span></th>
+      <th>繁殖状態 <span class="src src-fn">FN</span></th>
+      <th>分娩予定 <span class="src src-fn">FN</span></th>
+      <th>判断 <span class="src src-both">統合</span></th>
+    </tr>
+    <tr>
+      <td><span class="status-dot status-alert"></span></td>
+      <td><strong>ひとみいけ</strong></td>
+      <td>7092(法人)杉岡B1</td>
+      <td style="color:#e74c3c; font-weight:bold;">40.3°C</td>
+      <td>小野繁殖</td>
+      <td>34.2</td>
+      <td>1</td>
+      <td>種付済</td>
+      <td>2027-01-03</td>
+      <td style="color:#e74c3c; font-weight:bold;">発熱疑い→要確認</td>
+    </tr>
+    <tr>
+      <td><span class="status-dot status-warn"></span></td>
+      <td><strong>まつふくみ</strong></td>
+      <td>8340(法人)杉岡B3</td>
+      <td style="color:#f39c12; font-weight:bold;">39.7°C</td>
+      <td>小野繁殖</td>
+      <td>26.9</td>
+      <td>0</td>
+      <td>妊娠鑑定+</td>
+      <td style="color:#e74c3c; font-weight:bold;">2026-04-15</td>
+      <td style="color:#f39c12;">分娩間近・体温注視</td>
+    </tr>
+    <tr>
+      <td><span class="status-dot status-warn"></span></td>
+      <td><strong>しおやき</strong></td>
+      <td>5822(内山)</td>
+      <td style="color:#f39c12; font-weight:bold;">39.7°C</td>
+      <td>小野繁殖</td>
+      <td>31.0</td>
+      <td>1</td>
+      <td>妊娠鑑定+</td>
+      <td style="color:#e74c3c; font-weight:bold;">2026-05-15</td>
+      <td style="color:#f39c12;">分娩1.5ヶ月前・経過観察</td>
+    </tr>
+    <tr>
+      <td><span class="status-dot status-warn"></span></td>
+      <td><strong>ぼたん</strong></td>
+      <td>8646(嘉彦)B3</td>
+      <td style="color:#999;">未取得</td>
+      <td>岩岡繁殖</td>
+      <td>34.2</td>
+      <td>1</td>
+      <td>妊娠鑑定+</td>
+      <td style="color:#e74c3c; font-weight:bold;">2026-04-18</td>
+      <td style="color:#f39c12;">分娩間近・センサー要確認</td>
+    </tr>
+    <tr>
+      <td><span class="status-dot status-ok"></span></td>
+      <td><strong>とみこ</strong></td>
+      <td>4671(嘉彦)B3</td>
+      <td>39.3°C</td>
+      <td>小野繁殖</td>
+      <td>36.0</td>
+      <td>2</td>
+      <td>妊娠鑑定+</td>
+      <td>2026-05-03</td>
+      <td style="color:#2d8a56;">正常</td>
+    </tr>
+    <tr>
+      <td><span class="status-dot status-ok"></span></td>
+      <td><strong>さきただみ</strong></td>
+      <td>5851杉岡</td>
+      <td>38.9°C</td>
+      <td>小野繁殖</td>
+      <td>36.0</td>
+      <td>1</td>
+      <td>種付済</td>
+      <td>2027-01-01</td>
+      <td style="color:#2d8a56;">正常</td>
+    </tr>
+    <tr>
+      <td><span class="status-dot status-ok"></span></td>
+      <td><strong>たにとしいけ</strong></td>
+      <td>5277(法人)杉岡B1</td>
+      <td>38.8°C</td>
+      <td>小野繁殖</td>
+      <td>35.5</td>
+      <td>1</td>
+      <td>妊娠鑑定+</td>
+      <td>2026-11-28</td>
+      <td style="color:#2d8a56;">正常</td>
+    </tr>
+    <tr>
+      <td><span class="status-dot status-ok"></span></td>
+      <td><strong>ともみやふじ</strong></td>
+      <td>5643(法人)杉岡B3</td>
+      <td>38.8°C</td>
+      <td>小野繁殖</td>
+      <td>34.5</td>
+      <td>1</td>
+      <td>妊娠鑑定+</td>
+      <td>2026-09-23</td>
+      <td style="color:#2d8a56;">正常</td>
+    </tr>
+    <tr>
+      <td><span class="status-dot status-ok"></span></td>
+      <td><strong>なついけ</strong></td>
+      <td>4266 B2(法人)</td>
+      <td>38.7°C</td>
+      <td>小野繁殖</td>
+      <td>38.7</td>
+      <td>2</td>
+      <td>種付済</td>
+      <td>2026-12-26</td>
+      <td style="color:#2d8a56;">正常</td>
+    </tr>
+    <tr>
+      <td><span class="status-dot status-ok"></span></td>
+      <td><strong>ぎんみや2の2</strong></td>
+      <td>0662(内山)B2</td>
+      <td style="color:#999;">未取得</td>
+      <td>岩岡繁殖</td>
+      <td>37.4</td>
+      <td>2</td>
+      <td>フレッシュ</td>
+      <td>—</td>
+      <td style="color:#2d8a56;">分娩直後・経過観察</td>
+    </tr>
+  </table>
+</div>
+
+<!-- CalfCloud × Farmnote 突合 -->
+<div class="card grid-full">
+  <h4>哺乳中の子牛（CalfCloud × Farmnote突合）— 14頭 <span class="src src-both">CalfCloud + Farmnote統合</span></h4>
+  <table class="all-cows-table">
+    <tr>
+      <th>イヤータグ <span class="src src-cc">CC</span></th>
+      <th>子牛番号 <span class="src src-cc">CC</span></th>
+      <th>耳標 <span class="src src-fn">FN</span></th>
+      <th>出生日 <span class="src src-fn">FN</span></th>
+      <th>月齢 <span class="src src-fn">FN</span></th>
+      <th>品種 <span class="src src-fn">FN</span></th>
+      <th>性別 <span class="src src-fn">FN</span></th>
+      <th>牛群 <span class="src src-fn">FN</span></th>
+      <th>飼料(実績/計画) <span class="src src-cc">CC</span></th>
+    </tr>
+    <tr>
+      <td>7151</td><td>999224</td><td>7151(芳輝)</td><td>2026-03-13</td><td>0.4</td><td>黒毛和種</td><td>去勢</td><td>平野子牛哺乳</td><td>100/100</td>
+    </tr>
+    <tr>
+      <td>7153</td><td>999222</td><td>7153(芳輝)</td><td>2026-03-17</td><td>0.3</td><td>黒毛和種</td><td>去勢</td><td>平野子牛哺乳</td><td class="feed-warn">97/110</td>
+    </tr>
+    <tr>
+      <td>7139</td><td>999211</td><td>7139(芳輝)</td><td>2026-02-21</td><td>1.1</td><td>黒毛和種</td><td>去勢</td><td>平野子牛哺乳</td><td>100/100</td>
+    </tr>
+    <tr>
+      <td>7142</td><td>999208</td><td>7142(芳輝)</td><td>2026-02-23</td><td>1.0</td><td>黒毛和種</td><td>メス</td><td>平野子牛哺乳</td><td>101/95</td>
+    </tr>
+    <tr>
+      <td>7145</td><td>999205</td><td>7145(芳輝)</td><td>2026-03-01</td><td>0.8</td><td>黒毛和種</td><td>去勢</td><td>平野子牛哺乳</td><td class="feed-warn">97/101</td>
+    </tr>
+    <tr>
+      <td>7146</td><td>999204</td><td>7146(芳輝)</td><td>2026-03-02</td><td>0.8</td><td>黒毛和種</td><td>去勢</td><td>平野子牛哺乳</td><td>100/100</td>
+    </tr>
+    <tr>
+      <td>7147</td><td>999203</td><td>7147(芳輝)</td><td>2026-03-06</td><td>0.7</td><td>黒毛和種</td><td>去勢</td><td>平野子牛哺乳</td><td class="feed-warn">94/110</td>
+    </tr>
+    <tr>
+      <td>7123</td><td>999132</td><td>7123(芳輝)</td><td>2026-01-23</td><td>2.0</td><td>黒毛和種</td><td>メス</td><td>平野子牛哺乳</td><td>93/87</td>
+    </tr>
+    <tr>
+      <td>7124</td><td>999131</td><td>7124(芳輝)</td><td>2026-01-28</td><td>1.9</td><td>黒毛和種</td><td>メス</td><td>平野子牛哺乳</td><td>100/100</td>
+    </tr>
+    <tr>
+      <td>7125</td><td>999130</td><td>7125(芳輝)</td><td>2026-01-31</td><td>1.8</td><td>黒毛和種</td><td>メス</td><td>平野子牛哺乳</td><td>98/86</td>
+    </tr>
+    <tr>
+      <td>7126</td><td>999129</td><td>7126(芳輝)</td><td>2026-01-31</td><td>1.8</td><td>黒毛和種</td><td>去勢</td><td>平野子牛哺乳</td><td>101/103</td>
+    </tr>
+    <tr>
+      <td>7127</td><td>999128</td><td>7127(芳輝)</td><td>2026-01-31</td><td>1.8</td><td>黒毛和種</td><td>メス</td><td>平野子牛哺乳</td><td>97/92</td>
+    </tr>
+    <tr>
+      <td>7128</td><td>999127</td><td>7128(芳輝)</td><td>2026-02-01</td><td>1.7</td><td>黒毛和種</td><td>メス</td><td>平野子牛哺乳</td><td style="color:#999;">—</td>
+    </tr>
+  </table>
+  <div style="font-size:12px; color:#999; margin-top:8px;">
+    ※ 飼料の<span style="background:#FFF8E1; color:#F57F17; padding:1px 4px; border-radius:3px; font-weight:bold;">黄色</span>は計画を下回っている子牛。CalfCloud 39頭中14頭をFarmnoteのイヤータグで突合。残り25頭はCalfCloudのみに登録。
+  </div>
+</div>
+
+<!-- 個体詳細: まつふくみ -->
+<h2 style="font-size:18px; color:#1a5632; border-bottom:3px solid #2d8a56; padding-bottom:8px; margin:24px 0 16px;">個体詳細: まつふくみ（分娩予定 4/15）</h2>
+
+<div class="grid">
+  <div class="card">
+    <h4>体温 <span class="src src-cs">カプセルセンス</span></h4>
+    <div class="value warn">39.7°C</div>
+    <div class="sub">平熱 38.5〜39.0°C（やや高め）</div>
+    <div class="sub">10分毎計測 | 最終: 03/26 23:41</div>
+  </div>
+  <div class="card">
+    <h4>分娩予定日 <span class="src src-fn">Farmnote</span></h4>
+    <div class="value alert">4/15</div>
+    <div class="sub">あと13日 | 初産</div>
+  </div>
+  <div class="card">
+    <h4>総合判断 <span class="src src-both">掛け合わせ</span></h4>
+    <div class="value warn">注視</div>
+    <div class="sub">初産 × 分娩間近 × 体温やや高</div>
+    <div class="sub">→ 分娩兆候の可能性</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h4>基本情報 <span class="src src-fn">Farmnote</span></h4>
+    <table class="info-table">
+      <tr><td>耳標番号</td><td>8340(法人)杉岡B3</td></tr>
+      <tr><td>個体識別番号</td><td>1678983404</td></tr>
+      <tr><td>品種</td><td>黒毛和種</td></tr>
+      <tr><td>性別</td><td>メス</td></tr>
+      <tr><td>出生日</td><td>2023-12-30</td></tr>
+      <tr><td>月齢</td><td>26.9ヵ月</td></tr>
+      <tr><td>牛舎</td><td>小野繁殖牛舎</td></tr>
+      <tr><td>ステータス</td><td>育成牛</td></tr>
+      <tr><td>産次</td><td>0（初産）</td></tr>
+      <tr><td>繁殖ステータス</td><td>妊娠鑑定+</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>センサー情報 <span class="src src-cs">カプセルセンス</span></h4>
+    <table class="info-table">
+      <tr><td>牛名（CS）</td><td>まつふくみ</td></tr>
+      <tr><td>耳標（CS）</td><td>16789-8340-4</td></tr>
+      <tr><td>牛舎（CS）</td><td>育成牛舎</td></tr>
+      <tr><td>体温</td><td style="color:#f39c12; font-weight:bold;">39.7°C</td></tr>
+      <tr><td>活動量</td><td>データあり（グラフ参照）</td></tr>
+      <tr><td>飲水</td><td>データあり</td></tr>
+      <tr><td>検知カテゴリ</td><td>分娩</td></tr>
+      <tr><td>センサー状態</td><td><span class="status-dot status-ok"></span>正常受信</td></tr>
+      <tr><td>計測間隔</td><td>10分毎</td></tr>
+      <tr><td>牛舎環境</td><td>10.1°C / 湿度92% / THI 51</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- 体温グラフ（簡易SVG） -->
+<div class="card grid-full">
+  <h4>体温推移（24時間）<span class="src src-cs">カプセルセンス</span> × 分娩予定 <span class="src src-fn">Farmnote</span></h4>
+  <svg viewBox="0 0 800 200" style="width:100%; margin-top:8px;">
+    <!-- Grid -->
+    <line x1="60" y1="20" x2="60" y2="170" stroke="#e0e0e0" stroke-width="1"/>
+    <line x1="60" y1="170" x2="780" y2="170" stroke="#e0e0e0" stroke-width="1"/>
+    <line x1="60" y1="95" x2="780" y2="95" stroke="#f0f0f0" stroke-width="1" stroke-dasharray="4"/>
+    <line x1="60" y1="20" x2="780" y2="20" stroke="#f0f0f0" stroke-width="1" stroke-dasharray="4"/>
+
+    <!-- Y axis labels -->
+    <text x="50" y="25" text-anchor="end" fill="#999" font-size="11">40.0°C</text>
+    <text x="50" y="100" text-anchor="end" fill="#999" font-size="11">39.0°C</text>
+    <text x="50" y="175" text-anchor="end" fill="#999" font-size="11">38.0°C</text>
+
+    <!-- X axis labels -->
+    <text x="60" y="190" text-anchor="middle" fill="#999" font-size="10">0時</text>
+    <text x="180" y="190" text-anchor="middle" fill="#999" font-size="10">4時</text>
+    <text x="300" y="190" text-anchor="middle" fill="#999" font-size="10">8時</text>
+    <text x="420" y="190" text-anchor="middle" fill="#999" font-size="10">12時</text>
+    <text x="540" y="190" text-anchor="middle" fill="#999" font-size="10">16時</text>
+    <text x="660" y="190" text-anchor="middle" fill="#999" font-size="10">20時</text>
+    <text x="780" y="190" text-anchor="middle" fill="#999" font-size="10">24時</text>
+
+    <!-- Normal range -->
+    <rect x="60" y="70" width="720" height="75" fill="#E8F5E9" opacity="0.3"/>
+    <text x="770" y="115" text-anchor="end" fill="#4CAF50" font-size="10">平熱範囲</text>
+
+    <!-- Temperature line (simulated data) -->
+    <polyline points="60,85 90,88 120,90 150,87 180,85 210,88 240,90 270,92 300,88 330,85 360,82 390,78 420,75 450,72 480,68 510,65 540,60 570,55 600,50 630,48 660,45 690,50 720,52 750,55 780,50"
+      fill="none" stroke="#9C27B0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Alert threshold -->
+    <line x1="60" y1="45" x2="780" y2="45" stroke="#F44336" stroke-width="1" stroke-dasharray="6,3"/>
+    <text x="770" y="40" text-anchor="end" fill="#F44336" font-size="10">39.8°C注意ライン</text>
+
+    <!-- Current temp marker -->
+    <circle cx="780" cy="50" r="5" fill="#9C27B0"/>
+    <text x="770" y="62" text-anchor="end" fill="#9C27B0" font-size="11" font-weight="bold">39.7°C</text>
+
+    <!-- Calving note -->
+    <rect x="580" y="6" width="200" height="20" rx="4" fill="#FFF3E0"/>
+    <text x="680" y="20" text-anchor="middle" fill="#E65100" font-size="10">分娩予定4/15まであと13日</text>
+  </svg>
+  <div style="font-size:12px; color:#999; margin-top:8px; text-align:center;">
+    ※ 体温データはカプセルセンスから10分毎に取得。分娩予定日はFarmnoteの繁殖記録から。<br>
+    分娩24時間前に体温が約0.5°C低下する傾向があり、カプセルセンスが自動検知します。
+  </div>
+</div>
+
+<!-- イベントタイムライン -->
+<div class="card grid-full">
+  <h4>イベントタイムライン <span class="src src-both">Farmnote + カプセルセンス統合</span></h4>
+  <div class="timeline">
+    <div class="timeline-item">
+      <div class="timeline-date">2026-04-15</div>
+      <div class="timeline-event"><span class="timeline-tag tag-breed">分娩予定</span> 初産の分娩予定日 <span class="src src-fn">FN</span></div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-date">2026-04-01</div>
+      <div class="timeline-event"><span class="timeline-tag tag-alert">体温注意</span> 39.7°C（平熱+0.7°C） <span class="src src-cs">CS</span></div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-date">2026-03-26</div>
+      <div class="timeline-event"><span class="timeline-tag tag-health">センサー正常</span> 受信率100% <span class="src src-cs">CS</span></div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-date">2025-07頃</div>
+      <div class="timeline-event"><span class="timeline-tag tag-breed">妊娠鑑定+</span> 妊娠確認済み <span class="src src-fn">FN</span></div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-date">2025-06頃</div>
+      <div class="timeline-event"><span class="timeline-tag tag-breed">種付</span> 受胎 <span class="src src-fn">FN</span></div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-date">2023-12-30</div>
+      <div class="timeline-event"><span class="timeline-tag tag-breed">出生</span> 黒毛和種・メス <span class="src src-fn">FN</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 掛け合わせ価値の説明 -->
+<div class="card grid-full" style="background: linear-gradient(135deg, #f0fef0, #e8f5e9); border: 2px solid #4CAF50;">
+  <h4 style="color:#2E7D32;">このダッシュボードで見える「掛け合わせの価値」</h4>
+  <table style="width:100%; font-size:14px; margin-top:8px;">
+    <tr style="border-bottom:1px solid #C8E6C9;">
+      <td style="padding:12px; width:40%;"><strong>単体アプリだけでは...</strong></td>
+      <td style="padding:12px;"><strong>掛け合わせると...</strong></td>
+    </tr>
+    <tr style="border-bottom:1px solid #E8F5E9;">
+      <td style="padding:12px;">カプセルセンス: 「体温39.7°C、やや高い」<br><span style="color:#999;">→ 発熱？発情？分娩？わからない</span></td>
+      <td style="padding:12px; color:#2E7D32;">+ Farmnote: 「初産・分娩予定4/15」<br><strong>→ 分娩間近の体温上昇と判断できる</strong></td>
+    </tr>
+    <tr style="border-bottom:1px solid #E8F5E9;">
+      <td style="padding:12px;">カプセルセンス: 「ひとみいけ 40.3°C」<br><span style="color:#999;">→ 分娩兆候？病気？</span></td>
+      <td style="padding:12px; color:#e74c3c;">+ Farmnote: 「種付済・分娩は来年1月」<br><strong>→ 分娩ではない。発熱の可能性 → 獣医相談</strong></td>
+    </tr>
+    <tr style="border-bottom:1px solid #E8F5E9;">
+      <td style="padding:12px;">カプセルセンス: 「ぼたん 体温未取得」<br><span style="color:#999;">→ センサー故障？</span></td>
+      <td style="padding:12px; color:#f39c12;">+ Farmnote: 「分娩予定4/18」<br><strong>→ 分娩直前なのにセンサーが死んでる。緊急で確認必要</strong></td>
+    </tr>
+    <tr>
+      <td style="padding:12px;">Farmnote: 「分娩予定4/15」<br><span style="color:#999;">→ いつ分娩するかわからない</span></td>
+      <td style="padding:12px; color:#2E7D32;">+ カプセルセンス: 「24時間前に体温低下を自動検知」<br><strong>→ 分娩タイミングがピンポイントでわかる</strong></td>
+    </tr>
+    <tr style="border-bottom:1px solid #E8F5E9;">
+      <td style="padding:12px;">CalfCloud: 「7123の飲量が93/87（計画の107%）」<br><span style="color:#999;">→ 数字だけ</span></td>
+      <td style="padding:12px; color:#1565C0;">+ Farmnote: 「メス・2ヵ月・1月23日生まれ」<br><strong>→ 離乳後の発育追跡に繋がる</strong></td>
+    </tr>
+    <tr style="border-bottom:1px solid #E8F5E9;">
+      <td style="padding:12px;">CalfCloud: 「子牛が39頭いる」<br><span style="color:#999;">→ 一覧だけ</span></td>
+      <td style="padding:12px; color:#e74c3c;">+ Farmnote: 「平野子牛哺乳に50頭登録」<br><strong>→ 11頭がCalfCloud未登録。手動哺乳？確認必要</strong></td>
+    </tr>
+    <tr>
+      <td style="padding:12px;">Farmnote: 「平野子牛哺乳の子牛が休薬期間」<br><span style="color:#999;">→ 投薬中？</span></td>
+      <td style="padding:12px; color:#1565C0;">+ CalfCloud: 「飲量は100%維持」<br><strong>→ 薬の影響で食欲低下していないことが確認できる</strong></td>
+    </tr>
+  </table>
+</div>
+
+</div>
+
+<div style="text-align:center; padding:24px; color:#999; font-size:12px;">
+  牧場DX 統合ダッシュボード デモ | 実データ使用（Farmnote CSV + カプセルセンス スクショ + CalfCloud データ） | 2026年4月2日作成
+</div>
+
+</body>
+</html>
